@@ -22,7 +22,8 @@
 
 - Package: `com.neko.vpn` (cài song song được với v2rayNG).
 - Tên APK: `NeKoVPN_<version>_<abi>.apk`.
-- Core: **Xray-core** qua `AndroidLibXrayLite v26.11.26` (bản release mới nhất).
+- Core: **Xray-core** qua `AndroidLibXrayLite v26.7.5` (bản tương thích VLESS/WS
+  không TLS; xem mục *Vì sao dùng core v26.7.5*).
 - Hỗ trợ giao thức: VLESS (TCP/WS/gRPC/HTTPUpgrade/XHTTP), VMess, Trojan,
   Shadowsocks, SOCKS, HTTP, WireGuard; TLS, REALITY, XTLS.
 - Chế độ: VPN (VpnService), proxy-only, root/TUN.
@@ -42,7 +43,7 @@
    - `NeKoVPN_..._arm64-v8a.apk` — điện thoại Android đời mới (phổ biến nhất).
    - `NeKoVPN_..._armeabi-v7a.apk` — máy 32-bit cũ hơn.
 
-Nếu muốn có mục **Releases**, chạy workflow với `release_tag` (ví dụ `v2.4.2-neko`).
+Nếu muốn có mục **Releases**, chạy workflow với `release_tag` (ví dụ `v2.4.3-neko`).
 Workflow sẽ tạo GitHub Release (prerelease) và đính kèm APK.
 
 ## Build tự động trên GitHub Actions
@@ -114,7 +115,7 @@ cp -r libs V2rayNG/app
 
 # 2. Tải Xray AAR đúng tag
 curl -L -o V2rayNG/app/libs/libv2ray.aar \
-  https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.11.26/libv2ray.aar
+  https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.7.5/libv2ray.aar
 
 # 3. Build
 cd V2rayNG
@@ -130,10 +131,32 @@ có thể ký bằng `apksigner` hoặc dùng đúng lệnh trong workflow.
 > "Unable to access jarfile", hãy `subst` một ổ đĩa ASCII cho thư mục dự án
 > rồi build từ ổ đó.
 
+## Vì sao dùng core v26.7.5
+
+Từ Xray-core **26.7.11**, VLESS không có TLS/REALITY bị chặn khi server là
+địa chỉ công khai:
+
+```text
+vless without TLS or other encryption is prohibited unless the server address is a private IP or domain
+```
+
+Core không khởi động được nên app không có mạng. Các config VLESS + WS
+`security=none` (thường dùng cổng 80/8080) sẽ gặp đúng lỗi trên với core mới.
+
+Bản `2.4.3-neko` dùng `v26.7.5` — bản cuối cùng trước mốc 26.7.11 — để các
+config đó tiếp tục hoạt động. Đây là giải pháp tương thích phía client; server
+không cần đổi gì.
+
+> **Lưu ý bảo mật:** VLESS không TLS là lưu lượng không được mã hoá. Khi có
+> điều kiện, hãy dùng VLESS + TLS/REALITY, VMess + WS + TLS, hoặc VLESS
+> Encryption. Khi đó có thể nâng core lên bản mới.
+
 ## Nâng cấp Xray core
 
 1. Chọn tag mới ở <https://github.com/2dust/AndroidLibXrayLite/releases>
-   (tag phải có asset `libv2ray.aar`).
+   (tag phải có asset `libv2ray.aar`). **Lưu ý:** tag `>= v26.7.11` sẽ chặn
+   VLESS không TLS trên server công khai; chỉ nâng khi config của bạn dùng
+   TLS/REALITY/VMess/VLESS Encryption.
 2. Cập nhật submodule:
    ```bash
    cd AndroidLibXrayLite
@@ -182,6 +205,16 @@ tools/create-keystore.ps1     # tạo keystore + secrets
 Bản fork này phát hành theo **GPL-3.0** (xem `LICENSE`). Mã nguồn đầy đủ
 của APK bạn cài nằm tại repo này. Nếu phân phối lại, giữ nguyên thông tin
 ghi công và giấy phép.
+
+## Xử lý sự cố kết nối
+
+- **Kết nối nhưng không có mạng, log có `vless without TLS...`:** config đang
+  dùng VLESS không TLS trên server công khai. Cài bản `2.4.3-neko` (core
+  `v26.7.5`) hoặc đổi sang VMess/TLS/REALITY.
+- **Kiểm tra log:** mở app → menu → *Logs* (hoặc dùng `adb logcat`) và tìm dòng
+  `StartCore-Manager: config error`.
+- **Config hết hạn/sai:** thử cùng config trên một client khác (v2rayNG, NekoBox)
+  để loại trừ server hoặc tài khoản.
 
 ## Xử lý sự cố GitHub
 
