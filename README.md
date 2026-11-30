@@ -36,15 +36,16 @@
 
 ## Tải APK
 
-1. Vào tab **Actions** của repo: <https://github.com/gozi53113-ux/anni/actions>
-2. Chọn workflow **Build NeKo VPN APK** → **Run workflow**.
-3. Chờ build xong, mở run → mục **Artifacts** → tải `NeKoVPN-<số>`.
-4. Giải nén, chọn APK theo máy:
-   - `NeKoVPN_..._arm64-v8a.apk` — điện thoại Android đời mới (phổ biến nhất).
-   - `NeKoVPN_..._armeabi-v7a.apk` — máy 32-bit cũ hơn.
+Mỗi lần push lên `main`/`master`, workflow tự build và tạo/cập nhật GitHub
+Release theo `versionName` trong `V2rayNG/app/build.gradle.kts` (ví dụ
+`v2.4.3-neko`). Vào tab **Releases** để tải:
 
-Nếu muốn có mục **Releases**, chạy workflow với `release_tag` (ví dụ `v2.4.3-neko`).
-Workflow sẽ tạo GitHub Release (prerelease) và đính kèm APK.
+- `NeKoVPN_..._arm64-v8a.apk` — điện thoại Android đời mới (phổ biến nhất).
+- `NeKoVPN_..._armeabi-v7a.apk` — máy 32-bit cũ hơn.
+
+Cũng có thể chạy tay: **Actions** → **Build NeKo VPN APK** → **Run workflow**.
+Nhập `release_tag` nếu muốn tag khác; để trống thì dùng tag mặc định. APK luôn
+có trong **Artifacts** của run.
 
 ## Build tự động trên GitHub Actions
 
@@ -56,7 +57,8 @@ Workflow nằm ở `.github/workflows/build.yml`:
 - Build `libhevtun` cho 4 ABI từ submodule `hev-socks5-tunnel`.
 - Tải `libv2ray.aar` (Xray) từ release `AndroidLibXrayLite`.
 - Build **release APK** cho `arm64-v8a` + `armeabi-v7a` và ký bằng keystore.
-- Upload APK vào Artifacts; tạo Release nếu có `release_tag`.
+- Upload APK vào Artifacts; tạo/cập nhật Release theo version hiện tại.
+- Chạy tay với `release_tag` để ghi đè tag Release.
 
 ### Ký APK — nên làm ngay
 
@@ -98,6 +100,33 @@ gh secret set APP_KEY_PASSWORD      --repo gozi53113-ux/anni --body "<mật-kh�
 
 ## Build trên máy (không bắt buộc)
 
+### Chọn công cụ
+
+- `build.bat` — menu PowerShell: commit/push lên GitHub, chờ Actions build, tải
+  APK mới nhất vào `Downloads` và có thể cài qua ADB.
+- `build-apk.bat` — build trực tiếp trên Windows, không cần push; APK nằm trong
+  `dist\`.
+
+### Windows: build trực tiếp
+
+Chạy `build-apk.bat` ở thư mục gốc. Script tự tạo ổ đĩa ASCII tạm (tránh lỗi
+đường dẫn tiếng Việt), kiểm tra JDK/SDK/NDK, build native TUN, tải đúng
+`libv2ray.aar` v26.7.5, ký release bằng keystore trong `keys/`, rồi copy APK
+ra `dist/`.
+
+```bat
+build-apk.bat
+build-apk.bat -Abi arm64-v8a
+build-apk.bat -Variant debug -SkipNative
+build-apk.bat -Clean -RebuildNative -Install
+```
+
+Yêu cầu: JDK 21, Android SDK platform `37.1` + build-tools `37.0.0`, NDK
+`30.0.16248370`, Git for Windows (Git Bash). Script dùng `subst` nên không cần
+chạy PowerShell bằng quyền admin.
+
+### Linux / macOS: build thủ công
+
 Yêu cầu:
 
 - JDK 21 (JDK 17 có thể không đủ với AGP 9.5.1).
@@ -129,7 +158,7 @@ có thể ký bằng `apksigner` hoặc dùng đúng lệnh trong workflow.
 
 > Mẹo Windows: nếu đường dẫn chứa dấu tiếng Việt làm `gradlew.bat` lỗi
 > "Unable to access jarfile", hãy `subst` một ổ đĩa ASCII cho thư mục dự án
-> rồi build từ ổ đó.
+> rồi build từ ổ đó. `build-apk.bat` làm việc này tự động.
 
 ## Vì sao dùng core v26.7.5
 
