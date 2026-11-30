@@ -23,6 +23,8 @@ jobs:
   build:
     name: Build APK (Xray core)
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.app-version.outputs.version }}
 
     env:
       # v26.7.5 là bản cuối cùng trước khi Xray 26.7.11 chặn VLESS không TLS
@@ -46,6 +48,13 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
+
+      - name: Read app version
+        id: app-version
+        run: |
+          version="$(sed -n 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"\([^"]*\)".*$/\1/p' V2rayNG/app/build.gradle.kts | head -n1)"
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
@@ -196,8 +205,8 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || 'v2.4.2' }}
-          name: NeKo VPN ${{ inputs.release_tag || 'v2.4.2' }}
+          tag_name: ${{ inputs.release_tag || format('v{0}', needs.build.outputs.version) }}
+          name: NeKo VPN ${{ inputs.release_tag || format('v{0}', needs.build.outputs.version) }}
           files: apk/*.apk
           prerelease: false
           generate_release_notes: true
