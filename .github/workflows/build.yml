@@ -23,8 +23,6 @@ jobs:
   build:
     name: Build APK (Xray core)
     runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.app-version.outputs.version }}
 
     env:
       # v26.7.5 là bản cuối cùng trước khi Xray 26.7.11 chặn VLESS không TLS
@@ -48,13 +46,6 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
-
-      - name: Read app version
-        id: app-version
-        run: |
-          version="$(sed -n 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"\([^"]*\)".*$/\1/p' V2rayNG/app/build.gradle.kts | head -n1)"
-          test -n "$version"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
@@ -195,6 +186,19 @@ jobs:
     if: always() && needs.build.result == 'success'
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout version file
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: V2rayNG/app/build.gradle.kts
+          sparse-checkout-cone-mode: false
+
+      - name: Read app version
+        id: app-version
+        run: |
+          version="$(sed -n 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"\([^"]*\)".*$/\1/p' V2rayNG/app/build.gradle.kts | head -n1)"
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Download APK artifacts
         uses: actions/download-artifact@v8
         with:
@@ -205,8 +209,8 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || format('v{0}', needs.build.outputs.version) }}
-          name: NeKo VPN ${{ inputs.release_tag || format('v{0}', needs.build.outputs.version) }}
+          tag_name: ${{ inputs.release_tag || format('v{0}', steps.app-version.outputs.version) }}
+          name: NeKo VPN ${{ inputs.release_tag || format('v{0}', steps.app-version.outputs.version) }}
           files: apk/*.apk
           prerelease: false
           generate_release_notes: true
